@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const {assess,defaults}=require('../web/opening-rules.js');
+const stock={first:'09:40:00',breaks:1,float_cap:60e8,quote:{open_pct:3},current:null};
+const sector={up:3,quote:{pct:1}};
+const context={mode:'opening',pointInTime:true,breadth:{status:'ok',up:3000,down:1000,flat:100}};
+assert.equal(assess(stock,sector,context,defaults).allPassed,true);
+assert.equal(assess(stock,sector,{...context,pointInTime:false},defaults).allPassed,false,'no retrospective environment');
+assert.equal(assess(stock,sector,{mode:'prepare',pointInTime:false},defaults).label,'待次日开盘');
+assert.equal(assess({...stock,first:'14:30:00'},sector,context,defaults).quality,false);
+assert.equal(assess({...stock,float_cap:null},sector,context,defaults).quality,false,'missing is not a pass');
+assert.equal(assess({...stock,quote:{open_pct:8}},sector,context,defaults).openPassed,false);
+assert.equal(assess(stock,null,context,defaults).allPassed,false);
+assert.equal(assess({...stock,current:{}},{up:2,quote:{pct:1}},context,defaults).allPassed,false,'exclude itself from peers');
+assert.equal(assess(stock,sector,{...context,breadth:{status:'stale',up:4000,down:100,flat:0}},defaults).allPassed,false);
+assert.equal(assess({...stock,quote:{open_pct:8}},sector,context,{...defaults,maxOpen:9}).allPassed,true,'editable template works');
+console.log('10 opening-rule assertions passed');
